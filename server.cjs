@@ -704,7 +704,7 @@ async function loadData() {
     }
     if (globalArMax <= 0) globalArMax = 0.0002;
     // Build sorted rank list for percentile lookup
-    rankList = allData.map(function(d) { return d.total_area_ratio || 0; }).sort(function(a,b) { return a - b; });
+    rankList = allData.filter(function(d) { return d.side === "front"; }).map(function(d) { return d.total_area_ratio || 0; }).sort(function(a,b) { return a - b; });
     if (location.hash) {
       const txid = location.hash.slice(1);
       if (allData.find(i => i.txid === txid)) {
