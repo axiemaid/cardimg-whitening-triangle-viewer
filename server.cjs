@@ -642,7 +642,7 @@ main { padding: 24px; }
 
 .scale-note { text-align: center; color: #6e7681; font-size: 11px; margin-top: 20px; padding-top: 12px; border-top: 1px solid #21262d; }
 .tri-legend { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font-size: 11px; color: #8b949e; }
-.tri-legend .gradient { width: 120px; height: 10px; background: linear-gradient(to right, rgb(251,177,60), rgb(248,81,73)); border-radius: 3px; border: 1px solid #30363d; }
+.tri-legend .gradient { width: 120px; height: 10px; background: linear-gradient(to right, rgb(255,210,40), rgb(248,81,73)); border-radius: 3px; border: 1px solid #30363d; }
 
 .toggle-btn { background: #21262d; color: #8b949e; border: 1px solid #30363d; border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: 13px; }
 .toggle-btn:hover { border-color: #484f58; }
@@ -1197,11 +1197,11 @@ function drawWhiteningTriangles(ctx, item, scale, offX, offY, arMax) {
       continue;
     }
 
-    // Color: lerp gold(251,177,60) → red(248,81,73) by areaRatio
+    // Color: lerp yellow-gold(255,210,40) → red(248,81,73) by areaRatio
     var t = Math.min(1, (dot.areaRatio || 0) / AR_MAX);
-    var r = Math.round(251 + (248 - 251) * t);
-    var g = Math.round(177 + (81 - 177) * t);
-    var b = Math.round(60 + (73 - 60) * t);
+    var r = Math.round(255 + (248 - 255) * t);
+    var g = Math.round(210 + (81 - 210) * t);
+    var b = Math.round(40 + (73 - 40) * t);
     ctx.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
 
     var ax = apex[0], ay = apex[1];
