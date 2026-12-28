@@ -679,6 +679,7 @@ let showIdealBorder = true;
 let showCardImage = true;
 let showEdges = true;
 let showWhitening = true;
+let globalArMax = 0.0002;
 
 // ── Data loading ──
 async function loadData() {
@@ -686,6 +687,15 @@ async function loadData() {
     const res = await fetch('/api/annotations');
     const data = await res.json();
     allData = data.items || [];
+    // Compute global max areaRatio for relative color scale
+    globalArMax = 0;
+    for (var i = 0; i < allData.length; i++) {
+      var dots = allData[i].dots || [];
+      for (var j = 0; j < dots.length; j++) {
+        if (dots[j].areaRatio > globalArMax) globalArMax = dots[j].areaRatio;
+      }
+    }
+    if (globalArMax <= 0) globalArMax = 0.0002;
     if (location.hash) {
       const txid = location.hash.slice(1);
       if (allData.find(i => i.txid === txid)) {
@@ -1109,10 +1119,11 @@ function toggleWhitening() {
 // ── Whitening triangle markers ──
 // Draws triangles outside the card edge pointing inward at each whitening spot.
 // Edge regions: perpendicular to the edge. Corner regions: radial from corner.
-function drawWhiteningTriangles(ctx, item, scale, offX, offY) {
+function drawWhiteningTriangles(ctx, item, scale, offX, offY, arMax) {
   if (!showWhitening) return;
   if (!item.dots || !item.dots.length) return;
   if (!item.geometry || !item.geometry.corners) return;
+  if (!arMax || arMax <= 0) arMax = 0.0002;
 
   var corners = item.geometry.corners;
   var tl = corners.tl, tr = corners.tr, br = corners.br, bl = corners.bl;
@@ -1153,7 +1164,7 @@ function drawWhiteningTriangles(ctx, item, scale, offX, offY) {
 
   // Color scale: gray (least severe) → white (most severe)
   // areaRatio range: ~0.00001 to ~0.00017, ceiling at 0.0002
-  var AR_MAX = 0.0002;
+  var AR_MAX = arMax;
 
   for (var i = 0; i < item.dots.length; i++) {
     var dot = item.dots[i];
@@ -1327,7 +1338,7 @@ function renderThumbDots(txid) {
 
   // Draw whitening triangles (outside edge, pointing inward)
   if (hasDots) {
-    drawWhiteningTriangles(ctx, item, scale, offX, offY);
+    drawWhiteningTriangles(ctx, item, scale, offX, offY, globalArMax);
   }
 
   // Draw centering offset bands
@@ -1546,7 +1557,7 @@ function renderDetailOverlay() {
   ctx.clearRect(0, 0, detailState.overlayCanvas.width, detailState.overlayCanvas.height);
 
   // Draw whitening triangles
-  drawWhiteningTriangles(ctx, detailState.item, 1, 0, 0);
+  drawWhiteningTriangles(ctx, detailState.item, 1, 0, 0, globalArMax);
 
   // Draw centering offset bands (scale=1, no offset — canvas is in image pixel space)
   drawCenteringBands(ctx, detailState.item, 1, 0, 0);
