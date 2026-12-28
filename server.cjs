@@ -1275,23 +1275,6 @@ function drawWhiteningTriangles(ctx, item, scale, offX, offY, arMax) {
     ctx.lineTo(b2x, b2y);
     ctx.closePath();
     ctx.fill();
-
-    // Badge for merged clusters (count > 1)
-    if (dot.count > 1) {
-      var bx = (ax + b1x + b2x) / 3;
-      var by = (ay + b1y + b2y) / 3;
-      ctx.fillStyle = 'rgba(0,0,0,0.7)';
-      ctx.beginPath();
-      ctx.arc(bx, by, Math.max(6, halfBase * scale * 0.5), 0, 2 * Math.PI);
-      ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold ' + Math.max(8, Math.round(halfBase * scale * 0.7)) + 'px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(dot.count), bx, by);
-      ctx.textAlign = 'start';
-      ctx.textBaseline = 'alphabetic';
-    }
   }
 }
 
