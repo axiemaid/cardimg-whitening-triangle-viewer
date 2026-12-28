@@ -1197,17 +1197,24 @@ function drawWhiteningTriangles(ctx, item, scale, offX, offY, arMax) {
         used[j] = true;
       }
     }
-    // Merge cluster: average position, sum areaRatio
-    var sumAr = 0, cx = 0, cy = 0;
+    // Merge cluster: area-weighted position (center leans toward largest spot), sum areaRatio
+    var sumAr = 0, wcx = 0, wcy = 0;
     for (var k = 0; k < group.length; k++) {
-      sumAr += group[k].areaRatio || 0;
-      cx += group[k].x;
-      cy += group[k].y;
+      var ar = group[k].areaRatio || 0;
+      sumAr += ar;
+      wcx += group[k].x * ar;
+      wcy += group[k].y * ar;
     }
-    cx /= group.length;
-    cy /= group.length;
+    // Weighted centroid; fall back to simple average if all areaRatios are ~0
+    if (sumAr > 1e-10) {
+      wcx /= sumAr;
+      wcy /= sumAr;
+    } else {
+      wcx /= group.length;
+      wcy /= group.length;
+    }
     clusters.push({
-      x: cx, y: cy,
+      x: wcx, y: wcy,
       region: d.region,
       areaRatio: sumAr,
       count: group.length,
