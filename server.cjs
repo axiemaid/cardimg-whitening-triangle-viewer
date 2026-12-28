@@ -546,7 +546,7 @@ const FRONTEND_HTML = `<!DOCTYPE html>
     <div class="header-controls">
       <select id="sort-select" onchange="renderGrid()">
         <option value="card">By card</option>
-        <option value="cleanest">Cleanest first</option>
+        <option value="cleanest" selected>Cleanest first</option>
         <option value="worst">Worst first</option>
       </select>
       <select id="side-filter" onchange="renderGrid()">
@@ -1344,7 +1344,7 @@ function redrawOverlays() {
 function renderGrid() {
   const sortSel = document.getElementById('sort-select');
   const sideSel = document.getElementById('side-filter');
-  const sortBy = sortSel ? sortSel.value : 'card';
+  const sortBy = sortSel ? sortSel.value : 'cleanest';
   const sideFilter = 'front';
 
   let items = allData.filter(item => {
