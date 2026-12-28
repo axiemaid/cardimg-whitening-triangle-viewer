@@ -642,7 +642,7 @@ main { padding: 24px; }
 
 .scale-note { text-align: center; color: #6e7681; font-size: 11px; margin-top: 20px; padding-top: 12px; border-top: 1px solid #21262d; }
 .tri-legend { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font-size: 11px; color: #8b949e; }
-.tri-legend .gradient { width: 120px; height: 10px; background: linear-gradient(to right, rgb(128,128,128), rgb(255,255,255)); border-radius: 3px; border: 1px solid #30363d; }
+.tri-legend .gradient { width: 120px; height: 10px; background: linear-gradient(to right, rgb(251,177,60), rgb(248,81,73)); border-radius: 3px; border: 1px solid #30363d; }
 
 .toggle-btn { background: #21262d; color: #8b949e; border: 1px solid #30363d; border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: 13px; }
 .toggle-btn:hover { border-color: #484f58; }
@@ -1159,8 +1159,8 @@ function drawWhiteningTriangles(ctx, item, scale, offX, offY, arMax) {
 
   // Fixed triangle size — scaled to card width for consistent visuals
   var cardW = item.geometry.card_width_px || 1000;
-  var triLen = cardW * 0.025;  // length ~2.5% of card width
-  var halfBase = cardW * 0.010; // base width ~1% of card width
+  var triLen = cardW * 0.05;  // length ~5% of card width
+  var halfBase = cardW * 0.020; // base width ~2% of card width
 
   // Color scale: gray (least severe) → white (most severe)
   // areaRatio range: ~0.00001 to ~0.00017, ceiling at 0.0002
@@ -1197,10 +1197,12 @@ function drawWhiteningTriangles(ctx, item, scale, offX, offY, arMax) {
       continue;
     }
 
-    // Color: lerp gray(128) → white(255) by areaRatio
+    // Color: lerp gold(251,177,60) → red(248,81,73) by areaRatio
     var t = Math.min(1, (dot.areaRatio || 0) / AR_MAX);
-    var g = Math.round(128 + t * 127);  // 128 → 255
-    ctx.fillStyle = 'rgb(' + g + ',' + g + ',' + g + ')';
+    var r = Math.round(251 + (248 - 251) * t);
+    var g = Math.round(177 + (81 - 177) * t);
+    var b = Math.round(60 + (73 - 60) * t);
+    ctx.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
 
     var ax = apex[0], ay = apex[1];
     var b1x = ax + outDir[0] * triLen + edgeDir[0] * halfBase;
