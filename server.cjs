@@ -1178,7 +1178,13 @@ function drawWhiteningTriangles(ctx, item, scale, offX, offY, arMax) {
   // areaRatio range: ~0.00001 to ~0.00017, ceiling at 0.0002
   var AR_MAX = arMax;
 
-  // ── Cluster nearby spots within the same region ──
+  // Adjacent region pairs — allow merging across neighbors
+  var ADJACENT = {
+    top: ['TL', 'TR'], right: ['TR', 'BR'], bottom: ['BL', 'BR'], left: ['TL', 'BL'],
+    TL: ['top', 'left'], TR: ['top', 'right'], BR: ['right', 'bottom'], BL: ['left', 'bottom'],
+  };
+
+  // ── Cluster nearby spots within same or adjacent regions ──
   var mergeDist = cardW * clusterThreshold;
   var used = {};
   var clusters = [];
@@ -1190,7 +1196,11 @@ function drawWhiteningTriangles(ctx, item, scale, offX, offY, arMax) {
     for (var j = i + 1; j < item.dots.length; j++) {
       if (used[j]) continue;
       var d2 = item.dots[j];
-      if (d2.region !== d.region) continue;
+      // Same region or adjacent region
+      if (d2.region !== d.region) {
+        var adj = ADJACENT[d.region] || [];
+        if (adj.indexOf(d2.region) < 0) continue;
+      }
       var dist = Math.hypot(d2.x - d.x, d2.y - d.y);
       if (dist <= mergeDist) {
         group.push(d2);
@@ -1213,9 +1223,17 @@ function drawWhiteningTriangles(ctx, item, scale, offX, offY, arMax) {
       wcx /= group.length;
       wcy /= group.length;
     }
+    // Find region of largest spot in cluster (for triangle direction)
+    var maxAr = 0, maxRegion = d.region;
+    for (var k = 0; k < group.length; k++) {
+      if ((group[k].areaRatio || 0) > maxAr) {
+        maxAr = group[k].areaRatio || 0;
+        maxRegion = group[k].region;
+      }
+    }
     clusters.push({
       x: wcx, y: wcy,
-      region: d.region,
+      region: maxRegion,
       areaRatio: sumAr,
       count: group.length,
     });
