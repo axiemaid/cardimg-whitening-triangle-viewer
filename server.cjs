@@ -560,6 +560,7 @@ const FRONTEND_HTML = `<!DOCTYPE html>
       <button id="card-image-toggle" class="toggle-btn active gray-toggle" onclick="toggleCardImage()">Card Image</button>
       <button id="edges-toggle" class="toggle-btn active green-toggle" onclick="toggleEdges()">Edges</button>
       <button id="whitening-toggle" class="toggle-btn active orange-toggle" onclick="toggleWhitening()">Whitening</button>
+      <label class="cluster-control">Merge: <input type="range" id="cluster-slider" min="0" max="10" value="3" step="1" onchange="onClusterChange()"><span id="cluster-val">3%</span></label>
     </div>
   </header>
 
@@ -643,6 +644,9 @@ main { padding: 24px; }
 .scale-note { text-align: center; color: #6e7681; font-size: 11px; margin-top: 20px; padding-top: 12px; border-top: 1px solid #21262d; }
 .tri-legend { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font-size: 11px; color: #8b949e; }
 .tri-legend .gradient { width: 120px; height: 10px; background: linear-gradient(to right, rgb(255,210,40), rgb(248,81,73)); border-radius: 3px; border: 1px solid #30363d; }
+.cluster-control { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #8b949e; }
+.cluster-control input[type=range] { width: 80px; }
+.cluster-control span { min-width: 28px; text-align: right; }
 
 .toggle-btn { background: #21262d; color: #8b949e; border: 1px solid #30363d; border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: 13px; }
 .toggle-btn:hover { border-color: #484f58; }
@@ -680,6 +684,7 @@ let showCardImage = true;
 let showEdges = true;
 let showWhitening = true;
 let globalArMax = 0.0002;
+let clusterThreshold = 0.03; // fraction of card width for merging nearby spots
 
 // ── Data loading ──
 async function loadData() {
@@ -1116,6 +1121,13 @@ function toggleWhitening() {
   redrawOverlays();
 }
 
+function onClusterChange() {
+  var val = parseInt(document.getElementById('cluster-slider').value);
+  clusterThreshold = val / 100;
+  document.getElementById('cluster-val').textContent = val + '%';
+  redrawOverlays();
+}
+
 // ── Whitening triangle markers ──
 // Draws triangles outside the card edge pointing inward at each whitening spot.
 // Edge regions: perpendicular to the edge. Corner regions: radial from corner.
@@ -1166,8 +1178,44 @@ function drawWhiteningTriangles(ctx, item, scale, offX, offY, arMax) {
   // areaRatio range: ~0.00001 to ~0.00017, ceiling at 0.0002
   var AR_MAX = arMax;
 
+  // ── Cluster nearby spots within the same region ──
+  var mergeDist = cardW * clusterThreshold;
+  var used = {};
+  var clusters = [];
   for (var i = 0; i < item.dots.length; i++) {
-    var dot = item.dots[i];
+    if (used[i]) continue;
+    var d = item.dots[i];
+    var group = [d];
+    used[i] = true;
+    for (var j = i + 1; j < item.dots.length; j++) {
+      if (used[j]) continue;
+      var d2 = item.dots[j];
+      if (d2.region !== d.region) continue;
+      var dist = Math.hypot(d2.x - d.x, d2.y - d.y);
+      if (dist <= mergeDist) {
+        group.push(d2);
+        used[j] = true;
+      }
+    }
+    // Merge cluster: average position, sum areaRatio
+    var sumAr = 0, cx = 0, cy = 0;
+    for (var k = 0; k < group.length; k++) {
+      sumAr += group[k].areaRatio || 0;
+      cx += group[k].x;
+      cy += group[k].y;
+    }
+    cx /= group.length;
+    cy /= group.length;
+    clusters.push({
+      x: cx, y: cy,
+      region: d.region,
+      areaRatio: sumAr,
+      count: group.length,
+    });
+  }
+
+  for (var ci = 0; ci < clusters.length; ci++) {
+    var dot = clusters[ci];
     var apex, outDir, edgeDir;
 
     if (EDGE_REGIONS.indexOf(dot.region) >= 0) {
@@ -1220,6 +1268,23 @@ function drawWhiteningTriangles(ctx, item, scale, offX, offY, arMax) {
     ctx.lineTo(b2x, b2y);
     ctx.closePath();
     ctx.fill();
+
+    // Badge for merged clusters (count > 1)
+    if (dot.count > 1) {
+      var bx = (ax + b1x + b2x) / 3;
+      var by = (ay + b1y + b2y) / 3;
+      ctx.fillStyle = 'rgba(0,0,0,0.7)';
+      ctx.beginPath();
+      ctx.arc(bx, by, Math.max(6, halfBase * scale * 0.5), 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold ' + Math.max(8, Math.round(halfBase * scale * 0.7)) + 'px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(dot.count), bx, by);
+      ctx.textAlign = 'start';
+      ctx.textBaseline = 'alphabetic';
+    }
   }
 }
 
