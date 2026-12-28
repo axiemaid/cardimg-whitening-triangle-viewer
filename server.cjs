@@ -641,6 +641,8 @@ main { padding: 24px; }
 .tooltip { position: fixed; background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 6px 10px; font-size: 12px; color: #c9d1d9; pointer-events: none; z-index: 1000; display: none; font-variant-numeric: tabular-nums; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
 
 .scale-note { text-align: center; color: #6e7681; font-size: 11px; margin-top: 20px; padding-top: 12px; border-top: 1px solid #21262d; }
+.tri-legend { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font-size: 11px; color: #8b949e; }
+.tri-legend .gradient { width: 120px; height: 10px; background: linear-gradient(to right, rgb(128,128,128), rgb(255,255,255)); border-radius: 3px; border: 1px solid #30363d; }
 
 .toggle-btn { background: #21262d; color: #8b949e; border: 1px solid #30363d; border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: 13px; }
 .toggle-btn:hover { border-color: #484f58; }
@@ -1144,7 +1146,14 @@ function drawWhiteningTriangles(ctx, item, scale, offX, offY) {
   var EDGE_REGIONS = ['top', 'right', 'bottom', 'left'];
   var CORNER_REGIONS = ['TL', 'TR', 'BR', 'BL'];
 
-  ctx.fillStyle = '#D85A30';
+  // Fixed triangle size — scaled to card width for consistent visuals
+  var cardW = item.geometry.card_width_px || 1000;
+  var triLen = cardW * 0.025;  // length ~2.5% of card width
+  var halfBase = cardW * 0.010; // base width ~1% of card width
+
+  // Color scale: gray (least severe) → white (most severe)
+  // areaRatio range: ~0.00001 to ~0.00017, ceiling at 0.0002
+  var AR_MAX = 0.0002;
 
   for (var i = 0; i < item.dots.length; i++) {
     var dot = item.dots[i];
@@ -1171,22 +1180,22 @@ function drawWhiteningTriangles(ctx, item, scale, offX, offY) {
       } else {
         apex = cornerPts[dot.region];
       }
-      // Radial direction: from arc center through apex, pointing outward
       outDir = norm(apex[0] - arc.center[0], apex[1] - arc.center[1]);
       edgeDir = [-outDir[1], outDir[0]];
     } else {
       continue;
     }
 
-    var r = dot.r || 10;
-    var length = r * 2.0;
-    var halfBase = r * 0.8;
+    // Color: lerp gray(128) → white(255) by areaRatio
+    var t = Math.min(1, (dot.areaRatio || 0) / AR_MAX);
+    var g = Math.round(128 + t * 127);  // 128 → 255
+    ctx.fillStyle = 'rgb(' + g + ',' + g + ',' + g + ')';
 
     var ax = apex[0], ay = apex[1];
-    var b1x = ax + outDir[0] * length + edgeDir[0] * halfBase;
-    var b1y = ay + outDir[1] * length + edgeDir[1] * halfBase;
-    var b2x = ax + outDir[0] * length - edgeDir[0] * halfBase;
-    var b2y = ay + outDir[1] * length - edgeDir[1] * halfBase;
+    var b1x = ax + outDir[0] * triLen + edgeDir[0] * halfBase;
+    var b1y = ay + outDir[1] * triLen + edgeDir[1] * halfBase;
+    var b2x = ax + outDir[0] * triLen - edgeDir[0] * halfBase;
+    var b2y = ay + outDir[1] * triLen - edgeDir[1] * halfBase;
 
     ax = offX + ax * scale; ay = offY + ay * scale;
     b1x = offX + b1x * scale; b1y = offY + b1y * scale;
@@ -1265,7 +1274,8 @@ function renderGrid() {
       '</div>' +
     '</div>';
   }).join('') + '</div>' +
-  '<div class="scale-note">Dots positioned at actual whitening location, sized by sqrt(areaRatio). Same scale as curve viewer.</div>';
+  '<div class="scale-note">Triangles point inward from outside the card edge. Color = severity (gray → white).</div>' +
+  '<div class="tri-legend"><span>less</span><div class="gradient"></div><span>more</span></div>';
 
   document.getElementById('grid-view').innerHTML = html;
 }
