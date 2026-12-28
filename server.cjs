@@ -1345,7 +1345,7 @@ function renderGrid() {
   const sortSel = document.getElementById('sort-select');
   const sideSel = document.getElementById('side-filter');
   const sortBy = sortSel ? sortSel.value : 'card';
-  const sideFilter = sideSel ? sideSel.value : 'both';
+  const sideFilter = 'front';
 
   let items = allData.filter(item => {
     if (sideFilter === 'both') return true;
