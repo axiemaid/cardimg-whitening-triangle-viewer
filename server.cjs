@@ -606,6 +606,7 @@ main { padding: 24px; }
 .grid-card-info .total { font-size: 13px; color: #e94560; font-weight: 500; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .grid-card-info .spots { font-size: 11px; color: #8b949e; }
 .grid-card.none .grid-card-info .total { color: #6e7681; }
+.grid-card-info .rank { font-size: 11px; color: #8b949e; font-variant-numeric: tabular-nums; }
 
 /* Detail view */
 .detail-header { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
@@ -685,6 +686,7 @@ let showEdges = true;
 let showWhitening = true;
 let globalArMax = 0.0002;
 let clusterThreshold = 0.03; // fraction of card width for merging nearby spots
+let rankList = []; // sorted total_area_ratio values for percentile lookup
 
 // ── Data loading ──
 async function loadData() {
@@ -701,6 +703,8 @@ async function loadData() {
       }
     }
     if (globalArMax <= 0) globalArMax = 0.0002;
+    // Build sorted rank list for percentile lookup
+    rankList = allData.map(function(d) { return d.total_area_ratio || 0; }).sort(function(a,b) { return a - b; });
     if (location.hash) {
       const txid = location.hash.slice(1);
       if (allData.find(i => i.txid === txid)) {
@@ -720,6 +724,32 @@ function formatRatio(r) {
   if (r === 0) return '0';
   if (r < 0.0001) return r.toExponential(1);
   return (r * 100).toFixed(3) + '%';
+}
+
+// Percentile rank: what % of items have <= total whitening than this one
+function percentileRank(total) {
+  if (!rankList || rankList.length === 0) return null;
+  if (total <= 0) return 0;
+  var n = rankList.length;
+  // Count items with strictly lower total
+  var below = 0;
+  for (var i = 0; i < n; i++) {
+    if (rankList[i] < total) below++;
+  }
+  return Math.round((below / n) * 100);
+}
+
+// Rank as fraction: 1/n (best) to n/n (worst)
+function rankFraction(total) {
+  if (!rankList || rankList.length === 0) return null;
+  if (total <= 0) return null;
+  var n = rankList.length;
+  // Count items with strictly greater total (rank 1 = most whitening)
+  var above = 0;
+  for (var i = 0; i < n; i++) {
+    if (rankList[i] > total) above++;
+  }
+  return (above + 1) + '/' + n;
 }
 
 function regionLabel(region) {
@@ -1346,6 +1376,9 @@ function renderGrid() {
     const isNone = item.whitening === 'none';
     const total = item.total_area_ratio || 0;
     const totalText = isNone ? 'None' : (total === 0 ? '0' : formatRatio(total));
+    const pctile = isNone || total === 0 ? null : percentileRank(total);
+    const rankF = isNone || total === 0 ? null : rankFraction(total);
+    const rankHtml = (pctile != null && rankF != null) ? '<div class="rank">' + rankF + ' · ' + pctile + 'ile</div>' : '';
     const label = item.card_id || item.txid.slice(0, 8);
     const side = item.side || '';
     return '<div class="grid-card' + (isNone ? ' none' : '') + '" onclick="showDetail(\\''+item.txid+'\\')">' +
@@ -1356,11 +1389,12 @@ function renderGrid() {
         '<div class="card-id">' + label + '</div>' +
         '<div class="side">' + side + '</div>' +
         '<div class="total">' + totalText + '</div>' +
+        rankHtml +
         '<div class="spots">' + item.spot_count + ' spot' + (item.spot_count !== 1 ? 's' : '') + '</div>' +
       '</div>' +
     '</div>';
   }).join('') + '</div>' +
-  '<div class="scale-note">Triangles point inward from outside the card edge. Color = severity (gray → white).</div>' +
+  '<div class="scale-note">Triangles point inward from outside the card edge. Color = severity (yellow → red).</div>' +
   '<div class="tri-legend"><span>less</span><div class="gradient"></div><span>more</span></div>';
 
   document.getElementById('grid-view').innerHTML = html;
@@ -1446,6 +1480,9 @@ async function showDetail(txid) {
     const isNone = item.whitening === 'none';
     const total = item.total_area_ratio || 0;
     const totalText = isNone ? 'None' : (total === 0 ? '0' : formatRatio(total));
+    const pctile = isNone || total === 0 ? null : percentileRank(total);
+    const rankF = isNone || total === 0 ? null : rankFraction(total);
+    const rankHtml = (pctile != null && rankF != null) ? 'rank ' + rankF + ' · ' + pctile + 'ile' : '';
 
     let spotsHtml = '';
     if (item.spots && item.spots.length > 0) {
@@ -1511,6 +1548,7 @@ async function showDetail(txid) {
         '<div class="detail-sidebar">' +
           '<h3>Summary</h3>' +
           '<div class="stat"><span class="label">Total whitening</span><span class="val" style="color:#e94560;font-weight:600">' + totalText + '</span></div>' +
+          (rankHtml ? '<div class="stat"><span class="label">Rank</span><span class="val">' + rankHtml + '</span></div>' : '') +
           '<div class="stat"><span class="label">Spots</span><span class="val">' + item.spot_count + '</span></div>' +
           '<div class="stat"><span class="label">Side</span><span class="val">' + side + '</span></div>' +
           geomHtml +
